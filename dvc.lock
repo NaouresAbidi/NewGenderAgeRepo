@@ -1,0 +1,72 @@
+schema: '2.0'
+stages:
+  make_dataset:
+    cmd: py -3.11 -m src.data.make_dataset
+    deps:
+    - path: data/raw/UTKFace
+      hash: md5
+      md5: 69f82d6acb3b8cdbbc77d5d67523b077.dir
+      size: 119986277
+      nfiles: 23708
+    - path: src/data/make_dataset.py
+      hash: md5
+      md5: 2390f14edaf472dd7d0540eef9b08534
+      size: 2216
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: d1659b3b0826c46f26999ff8daae7507
+      size: 716575
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 9f1271be0a30242f737ddb8bca212af6
+      size: 1671914
+  train_base:
+    cmd: python -m src.training.train_base
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: d1659b3b0826c46f26999ff8daae7507
+      size: 716575
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 9f1271be0a30242f737ddb8bca212af6
+      size: 1671914
+    - path: src/training/train_base.py
+      hash: md5
+      md5: 4f41d063593794e76440fae1299004f5
+      size: 4940
+    outs:
+    - path: history_base_training.csv
+      hash: md5
+      md5: 0a4ad585670e07bac3e925c0719e30bb
+      size: 566
+    - path: metrics/train_base_metrics.json
+      hash: md5
+      md5: c56a2a5525e39150a5c7d5ea6dd533aa
+      size: 208
+    - path: src/best_age_gender_model.h5
+      hash: md5
+      md5: ad6d0c8d21aeba2418bfa9d6e48add6b
+      size: 141588056
+  eval_children_tuned:
+    cmd: python -m src.evaluation.eval_children_tuned
+    deps:
+    - path: data/raw/crop_part1
+      hash: md5
+      md5: 23353c51d18ab061f3e09f33e9207215.dir
+      size: 50840966
+      nfiles: 9780
+    - path: src/best_age_gender_model_children_tuned.h5
+      hash: md5
+      md5: 7861ac73232ae04f3ae0a642d430ea90
+      size: 141577224
+    - path: src/evaluation/eval_children_tuned.py
+      hash: md5
+      md5: c85d21ff770dcf1e939561aac7147ded
+      size: 4120
+    outs:
+    - path: metrics/tuned_children_eval.json
+      hash: md5
+      md5: 518176cbbfebda7f8ac0187408ee4aa5
+      size: 210

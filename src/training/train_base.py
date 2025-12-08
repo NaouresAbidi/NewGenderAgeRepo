@@ -1,7 +1,16 @@
 import tensorflow as tf
 import pandas as pd
+import os
+import json
+
 
 from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint
+
+import mlflow
+import mlflow.tensorflow
+
+mlflow.tensorflow.autolog()
+
 
 from src.config import (
     TRAIN_CACHE_FILE, TEST_CACHE_FILE,
@@ -11,6 +20,8 @@ from src.config import (
 from src.data.dataset_utkface import load_full_dataset, train_test_split_utkface
 from src.features.preprocessing import make_supervised_dataset
 from src.models.age_gender_model import build_classification_model
+
+
 
 def configure_gpu_memory_growth():
     gpus = tf.config.experimental.list_physical_devices('GPU')
@@ -79,27 +90,63 @@ def train():
 
     train_steps_per_epoch = len(train_df) // BATCH_SIZE
     val_steps_per_epoch = len(test_df) // BATCH_SIZE
+    
+    mlflow.set_experiment("age-gender-utkface")
 
-    history = model.fit(
-        ds_train,
-        steps_per_epoch=train_steps_per_epoch,
-        epochs=EPOCHS,
-        validation_data=ds_test,
-        validation_steps=val_steps_per_epoch,
-        callbacks=callbacks_list,
-        verbose=1
-    )
+    with mlflow.start_run():
+        # Log hyperparameters
+        mlflow.log_param("learning_rate", LEARNING_RATE)
+        mlflow.log_param("batch_size", BATCH_SIZE)
+        mlflow.log_param("epochs", EPOCHS)
+        history = model.fit(
+            ds_train,
+            steps_per_epoch=train_steps_per_epoch,
+            epochs=EPOCHS,
+            validation_data=ds_test,
+            validation_steps=val_steps_per_epoch,
+            callbacks=callbacks_list,
+            verbose=1
+        )
 
-    print("Training finished.")
+        print("Training finished.")
 
-    print("\nFinal Evaluation on Test Data:")
-    loss_results = model.evaluate(ds_test)
-    metrics = model.metrics_names
-    evaluation_dict = dict(zip(metrics, loss_results))
-    print(evaluation_dict)
+        print("\nFinal Evaluation on Test Data:")
+        loss_results = model.evaluate(ds_test)
+        metrics = model.metrics_names
+        evaluation_dict = dict(zip(metrics, loss_results))
+        print(evaluation_dict)
+        # Save metrics for DVC
+        os.makedirs("metrics", exist_ok=True)
+        metrics_path = os.path.join("metrics", "train_base_metrics.json")
+        with open(metrics_path, "w") as f:
+            json.dump(evaluation_dict, f, indent=2)
+        print(f"Saved metrics to {metrics_path}")
+        # 🔹 Log metrics to MLflow
+        for k, v in evaluation_dict.items():
+            # ensure floats for JSON-serializable metrics
+            try:
+                mlflow.log_metric(k, float(v))
+            except Exception:
+                pass
+            
+        hist_df = pd.DataFrame(history.history)    
+        # Add explicit epoch column (1-based index)
+        hist_df["epoch"] = range(1, len(hist_df) + 1)
 
-    hist_df = pd.DataFrame(history.history)
-    hist_df.to_csv("history_base_training.csv", index=False)
+        # Put epoch as first column
+        cols = ["epoch"] + [c for c in hist_df.columns if c != "epoch"]
+        hist_df = hist_df[cols]
+
+        hist_df.to_csv("history_base_training.csv", index=False)        
+        # 🔹 Log artifacts to MLflow
+        if os.path.exists("history_base_training.csv"):
+            mlflow.log_artifact("history_base_training.csv", artifact_path="metrics")
+
+        if os.path.exists(metrics_path):
+            mlflow.log_artifact(metrics_path, artifact_path="metrics")
+
+        if os.path.exists(BASE_MODEL_PATH):
+            mlflow.log_artifact(BASE_MODEL_PATH, artifact_path="models")    
 
     return model, history, evaluation_dict
 

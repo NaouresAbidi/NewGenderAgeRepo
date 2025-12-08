@@ -22,8 +22,8 @@ AUTOTUNE = "auto"
 TRAIN_CACHE_FILE = "./train_cache.tf-data"
 TEST_CACHE_FILE = "./test_cache.tf-data"
 
-LEARNING_RATE = 1e-4
-EPOCHS = 2
+LEARNING_RATE = 1e-5
+EPOCHS = 4
 
 MODELS_DIR = os.path.join(PROJECT_ROOT, "src")
 

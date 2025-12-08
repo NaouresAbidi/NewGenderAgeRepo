@@ -1,8 +1,10 @@
 # src/models/age_gender_model.py
 
-from keras.layers import Dense, Conv2D, Dropout, Flatten, MaxPooling2D, Input
-from keras.models import Model
+from tensorflow.keras.layers import Dense, Conv2D, Dropout, Flatten, MaxPooling2D, Input
+from tensorflow.keras.models import Model
+
 from src.config import IMAGE_SIZE, NUM_CHANNELS
+
 
 def build_classification_model(input_shape=None):
     if input_shape is None:

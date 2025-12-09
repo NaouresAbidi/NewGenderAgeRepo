@@ -1,0 +1,34 @@
+# virtual envs
+.venv*
+venv/
+env/
+
+# git + history
+.git
+.gitignore
+.history/
+
+# python cache
+__pycache__/
+*.pyc
+
+# data & DVC cache (we don't need training data in serving image)
+data/
+.dvc/
+*.tf-data*
+*.tf-data_*
+
+# experiments, logs, mlflow
+mlruns/
+logs/
+
+# notebooks and other junk
+*.ipynb
+notebooks/
+
+# tests are not needed in the image
+tests/
+
+# any large model artifacts not needed
+# (we only keep the tuned .h5 used for inference)
+*.pth

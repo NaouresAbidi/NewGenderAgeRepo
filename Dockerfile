@@ -1,38 +1,47 @@
+# 1) Base image
 FROM python:3.11-slim-bookworm
 
-WORKDIR /app
-#mlflow script entrypoint
-ENTRYPOINT ["/app/start.sh"]
+# 2) Environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    TF_CPP_MIN_LOG_LEVEL=2 \
+    MLFLOW_TRACKING_URI=file:/app/mlruns \
+    PYTHONPATH=/app
 
-# System deps for OpenCV / TF
+# 3) Working directory
+WORKDIR /app
+
+# 4) Install system dependencies ONCE — cached forever
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 \
-    libglib2.0-0 \
-    libsm6 \
-    libxrender1 \
-    libxext6 \
+    libglib2.0-0 libsm6 libxrender1 libxext6 \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install Python deps
+# 5) COPY ONLY requirements — so pip install is cached
 COPY requirements.txt .
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+ && rm -rf /var/lib/apt/lists/*
+
+# 6) Install Python packages — cached unless requirements.txt changes
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy only the code + model
-COPY src ./src
+# 7) Copy full source AFTER dependencies (this triggers only fast copy)
+COPY . .
 
-# start mlflow service 
-COPY start.sh /app/start.sh
+# 8) Prepare MLflow folder
+RUN mkdir -p /app/mlruns
+
+# 9) Make startup script executable
 RUN chmod +x /app/start.sh
 
 
-# Env for API
-ENV MODEL_PATH="src/best_age_gender_model_children_tuned.h5"
-ENV HOST="0.0.0.0"
-ENV PORT=5000
+# 10) Expose API + MLflow ports
+EXPOSE 5000 5001
 
-ENV MLFLOW_TRACKING_URI=file:/app/mlruns
-
-
-EXPOSE 5000
-
-CMD ["python", "-m", "src.api.app"]
+# 11) Start everything through your script
+ENTRYPOINT ["/app/start.sh"]

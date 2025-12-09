@@ -1,7 +1,0 @@
-{
-  "loss": 26.316883087158203,
-  "age_output_loss": 25.66671371459961,
-  "gender_output_loss": 0.6501609086990356,
-  "age_output_mae": 25.66671371459961,
-  "gender_output_accuracy": 0.675804853439331
-}

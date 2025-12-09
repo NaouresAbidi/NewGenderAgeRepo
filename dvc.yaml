@@ -7,6 +7,7 @@ stages:
     outs:
     - data/processed/test.csv
     - data/processed/train.csv
+
   train_base:
     cmd: python -m src.training.train_base
     deps:
@@ -19,6 +20,7 @@ stages:
     metrics:
     - metrics/train_base_metrics.json:
         cache: false
+
   eval_children_tuned:
     cmd: python -m src.evaluation.eval_children_tuned
     deps:
@@ -28,6 +30,7 @@ stages:
     metrics:
     - metrics/tuned_children_eval.json:
         cache: false
+
 plots:
 - history_base_training.csv:
     x: epoch
@@ -38,9 +41,3 @@ plots:
     - val_age_output_mae
     - gender_output_accuracy
     - val_gender_output_accuracy
-- age_output_loss vs lr:
-    template: linear
-    x: age_output_loss
-    y:
-      history_children_stage1.csv: "lr\r"
-
